@@ -1,0 +1,17 @@
+{
+  "name": "IoT Device Packet Sender",
+  "short_name": "IoTSender",
+  "description": "Dynamic IoT telemetry generator and TCP/UDP socket transmission app.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#2563eb",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512' fill='%232563eb'><rect width='512' height='512' rx='128' fill='%232563eb'/><circle cx='256' cy='256' r='96' fill='white'/><path d='M256 64v64M256 384v64M64 256h64M384 256h64' stroke='white' stroke-width='32' stroke-linecap='round'/></svg>",
+      "sizes": "192x192 512x512",
+      "type": "image/svg+xml"
+    }
+  ]
+}

@@ -1,0 +1,1117 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport"
+    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>IoT Device Packet Sender | Mobile &amp; Desktop Dashboard</title>
+  <meta name="description"
+    content="Professional mobile and desktop web application to configure IoT device parameters, dynamically generate telemetry packets, and transmit via TCP or UDP sockets with authoritative backend timestamps.">
+  <meta name="theme-color" content="#2563eb">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="IoTSender">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon"
+    href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%233b82f6'><circle cx='12' cy='12' r='10'/></svg>">
+  <link rel="stylesheet" href="style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet">
+</head>
+
+<body>
+  <!-- Header / Top Bar -->
+  <header class="top-nav">
+    <div class="nav-container">
+      <div class="brand">
+        <div class="brand-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+            stroke-linejoin="round">
+            <path
+              d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83">
+            </path>
+            <circle cx="12" cy="12" r="3"></circle>
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">IoT Device Packet Sender</h1>
+          <p class="brand-subtitle">Dynamic Telemetry Generator &amp; Socket Transmitter</p>
+        </div>
+      </div>
+
+      <div class="server-badge-container">
+        <!-- Theme Toggle -->
+        <button type="button" class="theme-toggle-btn" id="themeToggleBtn" title="Switch Theme (Light / Dark)"
+          aria-label="Toggle Theme">
+          <svg class="sun-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="5"></circle>
+            <line x1="12" y1="1" x2="12" y2="3"></line>
+            <line x1="12" y1="21" x2="12" y2="23"></line>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+            <line x1="1" y1="12" x2="3" y2="12"></line>
+            <line x1="21" y1="12" x2="23" y2="12"></line>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+          </svg>
+          <svg class="moon-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+        </button>
+
+        <div class="server-status-pill" id="backendStatusPill" title="Backend connection status">
+          <span class="status-dot online"></span>
+          <span id="backendStatusText">Backend Online</span>
+        </div>
+        <div class="clock-display" title="Authoritative backend server clock">
+          <svg class="clock-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"></circle>
+            <polyline points="12 6 12 12 16 14"></polyline>
+          </svg>
+          <span id="serverClockText">--:--:--</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Container: Dual-Column on Laptop/Desktop, Tabbed on Mobile -->
+  <main class="main-layout">
+
+    <!-- Left Column (Desktop) -->
+    <div class="layout-col col-left">
+
+      <!-- Section: Destination & Telemetry (Info Option on Mobile, Top of Left Column on Desktop) -->
+      <div class="tab-pane-mobile mobile-tab-pane tab-pane-info" id="paneInfo">
+
+        <!-- 1. Destination Configuration Card -->
+        <div class="card" id="destCard">
+          <div class="card-header">
+            <div class="card-title-group">
+              <svg class="card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="2" y="2" width="20" height="8" rx="2" ry="2"></rect>
+                <rect x="2" y="14" width="20" height="8" rx="2" ry="2"></rect>
+                <line x1="6" y1="6" x2="6.01" y2="6"></line>
+                <line x1="6" y1="18" x2="6.01" y2="18"></line>
+              </svg>
+              <h2>1. Destination Configuration</h2>
+            </div>
+            <button type="button" class="btn-subtle" id="btnTestConn"
+              title="Test destination reachability without sending payload">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M22 12h-4l-3 9L9 3l-3 9H2"></path>
+              </svg>
+              <span>Test Connection</span>
+            </button>
+          </div>
+
+          <div class="card-body">
+            <div class="grid-2col">
+              <!-- Host / IP Address / DNS -->
+              <div class="form-group">
+                <label for="destIp">Destination Host / IP Address (or DNS) <span class="required">*</span></label>
+                <div class="input-with-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <line x1="2" y1="12" x2="22" y2="12"></line>
+                    <path
+                      d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z">
+                    </path>
+                  </svg>
+                  <input type="text" id="destIp" placeholder="e.g. 127.0.0.1, localhost, or broker.hivemq.com" value="127.0.0.1"
+                    spellcheck="false" autocomplete="off" required>
+                </div>
+                <span class="field-hint" id="destIpHint">Supports IPv4, IPv6, and DNS hostnames (e.g. localhost, broker.hivemq.com)</span>
+              </div>
+
+              <!-- Port Number & Socket Timeout Grid -->
+              <div class="grid-2col" style="margin-bottom: 0;">
+                <div class="form-group">
+                  <label for="destPort">Port Number <span class="required">*</span></label>
+                  <div class="input-with-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M5 12h14M12 5l7 7-7 7"></path>
+                    </svg>
+                    <input type="number" id="destPort" placeholder="1 - 65535" min="1" max="65535" value="8080"
+                      required>
+                  </div>
+                  <span class="field-hint">Range: 1 – 65535</span>
+                </div>
+
+                <div class="form-group">
+                  <label for="timeoutInput">Timeout (s)</label>
+                  <div class="input-with-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <circle cx="12" cy="12" r="10"></circle>
+                      <polyline points="12 6 12 12 16 14"></polyline>
+                    </svg>
+                    <input type="number" id="timeoutInput" placeholder="4.0" min="0.5" max="30.0" step="0.5"
+                      value="4.0">
+                  </div>
+                  <span class="field-hint">Default 4.0s (Fast Detection)</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Protocol Selection -->
+            <div class="form-group mt-3">
+              <label>Communication Protocol <span class="required">*</span></label>
+              <div class="protocol-toggle-group" role="radiogroup" aria-label="Select Protocol">
+                <label class="protocol-card active" id="labelTcp">
+                  <input type="radio" name="protocol" value="TCP" checked>
+                  <div class="protocol-card-content">
+                    <span class="protocol-badge tcp">TCP</span>
+                    <div class="protocol-desc">
+                      <strong>Transmission Control Protocol</strong>
+                      <small>Connection-oriented, 3-way handshake, transport reliability</small>
+                    </div>
+                  </div>
+                </label>
+
+                <label class="protocol-card" id="labelUdp">
+                  <input type="radio" name="protocol" value="UDP">
+                  <div class="protocol-card-content">
+                    <span class="protocol-badge udp">UDP</span>
+                    <div class="protocol-desc">
+                      <strong>User Datagram Protocol</strong>
+                      <small>Connectionless, low-overhead datagram handoff</small>
+                    </div>
+                  </div>
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. Device Telemetry & Vehicle Parameters Card -->
+        <div class="card" id="telemetryCard">
+          <div class="card-header">
+            <div class="card-title-group">
+              <svg class="card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect>
+                <line x1="12" y1="18" x2="12.01" y2="18"></line>
+              </svg>
+              <h2>2. Vehicle &amp; Device Telemetry</h2>
+            </div>
+            <div class="header-action-group">
+              <button type="button" class="btn-subtle" id="btnRandomImei" title="Generate random 15-digit IMEI">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <polyline points="16 3 21 3 21 8"></polyline>
+                  <line x1="4" y1="20" x2="21" y2="3"></line>
+                  <polyline points="21 16 21 21 16 21"></polyline>
+                  <line x1="15" y1="15" x2="21" y2="21"></line>
+                  <line x1="4" y1="4" x2="9" y2="9"></line>
+                </svg>
+                <span>Random IMEI</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="card-body">
+            <!-- File Upload Feature for IMEI & Vehicle Number -->
+            <div class="vehicle-upload-container">
+              <div class="file-upload-box" id="vehicleFileDropzone">
+                <input type="file" id="vehicleFileInput" accept=".csv, .txt, .xlsx, .xls, .json" style="display: none;">
+                <div class="file-upload-content" id="fileUploadPrompt">
+                  <svg class="file-upload-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                    <polyline points="17 8 12 3 7 8"></polyline>
+                    <line x1="12" y1="3" x2="12" y2="15"></line>
+                  </svg>
+                  <div class="file-upload-text">
+                    <strong>Upload File for IMEI &amp; Vehicle Numbers</strong>
+                    <span class="file-upload-hint">Drag &amp; drop CSV, TXT, Excel or JSON, or <button type="button" class="btn-link" id="btnBrowseFile">Browse File</button></span>
+                  </div>
+                </div>
+                <div class="file-loaded-banner" id="fileLoadedBanner" style="display: none;">
+                  <div class="file-loaded-info">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                      <polyline points="14 2 14 8 20 8"></polyline>
+                    </svg>
+                    <span class="file-name-badge" id="loadedFileName">fleet.csv (0 vehicles)</span>
+                  </div>
+                  <button type="button" class="btn-subtle btn-xs" id="btnClearUploadedFile" title="Clear uploaded list">Remove</button>
+                </div>
+              </div>
+
+              <!-- Vehicle Selector Dropdown from Uploaded File -->
+              <div class="form-group mt-2" id="vehicleSelectGroup" style="display: none;">
+                <div class="field-label-row">
+                  <label for="vehicleSelect">Select Vehicle from File (<span id="vehicleCountText">0</span> total)</label>
+                  <div class="vehicle-cycle-btns">
+                    <button type="button" class="btn-cycle" id="btnPrevVehicle" title="Previous vehicle">◀ Prev</button>
+                    <button type="button" class="btn-cycle" id="btnNextVehicle" title="Next vehicle">Next ▶</button>
+                  </div>
+                </div>
+                <select id="vehicleSelect" class="form-select font-mono"></select>
+              </div>
+
+              <div class="csv-sample-help">
+                <small>Supports CSV/TXT/JSON columns: <code>imei, vehicle_number</code></small>
+                <button type="button" class="btn-link-xs" id="btnDownloadSampleCsv">Download Sample CSV</button>
+              </div>
+            </div>
+
+            <!-- IMEI & Vehicle Number Inputs -->
+            <div class="grid-2col mt-3">
+              <!-- IMEI -->
+              <div class="form-group">
+                <div class="field-label-row">
+                  <label for="imeiInput">Device IMEI (15 Digits) <span class="required">*</span></label>
+                  <span class="char-counter" id="imeiCount">15/15</span>
+                </div>
+                <div class="input-with-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="2" y="4" width="20" height="16" rx="2"></rect>
+                    <line x1="6" y1="8" x2="6" y2="8"></line>
+                    <line x1="10" y1="8" x2="10" y2="8"></line>
+                    <line x1="14" y1="8" x2="14" y2="8"></line>
+                    <line x1="18" y1="8" x2="18" y2="8"></line>
+                  </svg>
+                  <input type="text" id="imeiInput" maxlength="15" placeholder="Enter 15-digit IMEI"
+                    value="866224088162788" spellcheck="false" autocomplete="off" required>
+                </div>
+                <span class="field-hint" id="imeiHint">Must be exactly 15 numeric digits</span>
+              </div>
+
+              <!-- Vehicle Number -->
+              <div class="form-group">
+                <div class="field-label-row">
+                  <label for="vehicleNoInput">Vehicle Number <span class="required">*</span></label>
+                  <button type="button" class="btn-link-xs" id="btnSampleVehicle" title="Set sample vehicle number">Sample</button>
+                </div>
+                <div class="input-with-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="1" y="3" width="22" height="13" rx="2" ry="2"></rect>
+                    <path d="M5 21v-3"></path>
+                    <path d="M19 21v-3"></path>
+                    <path d="M7 16h10"></path>
+                  </svg>
+                  <input type="text" id="vehicleNoInput" placeholder="e.g. RJ40GA5790"
+                    value="RJ40GA5790" style="text-transform: uppercase;" spellcheck="false" autocomplete="off" required>
+                </div>
+                <span class="field-hint">e.g. State code + Reg No (RJ40GA5790)</span>
+              </div>
+            </div>
+
+            <!-- Date and UTC Time Selection -->
+            <div class="datetime-section-box mt-3">
+              <div class="datetime-grid">
+                <!-- Date Selection Card -->
+                <div class="datetime-card" id="dateSelectionCard">
+                  <div class="datetime-card-header">
+                    <div class="datetime-card-title">
+                      <svg class="datetime-card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                        <line x1="16" y1="2" x2="16" y2="6"></line>
+                        <line x1="8" y1="2" x2="8" y2="6"></line>
+                        <line x1="3" y1="10" x2="21" y2="10"></line>
+                      </svg>
+                      <label for="dateInput">Date Selection <span class="required">*</span></label>
+                    </div>
+                    <button type="button" class="btn-datetime-action" id="btnTodayDate" title="Set to Today's Date">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <polyline points="12 6 12 12 14 14"></polyline>
+                      </svg>
+                      <span>Today</span>
+                    </button>
+                  </div>
+
+                  <div class="datetime-input-wrapper">
+                    <input type="date" id="dateInput" class="datetime-picker-input" required>
+                  </div>
+
+                  <div class="datetime-meta-strip">
+                    <div class="meta-item">
+                      <span class="meta-label">Selected Date</span>
+                      <span class="meta-value font-mono" id="dateDisplayFormatted">25-11-2026</span>
+                    </div>
+                    <div class="meta-item ais-highlight">
+                      <span class="meta-label">AIS-140:</span>
+                      <span class="meta-value font-mono ais-code" id="dateFormattedHint">25112026</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- UTC Time Selection Card -->
+                <div class="datetime-card" id="timeSelectionCard">
+                  <div class="datetime-card-header">
+                    <div class="datetime-card-title">
+                      <svg class="datetime-card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <polyline points="12 6 12 12 16 14"></polyline>
+                      </svg>
+                      <label for="timeInput">UTC Time Selection <span class="required">*</span></label>
+                    </div>
+                    <button type="button" class="btn-datetime-action" id="btnNowUtcTime" title="Set to Current UTC Time">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="23 4 23 10 17 10"></polyline>
+                        <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+                      </svg>
+                      <span>Now (UTC)</span>
+                    </button>
+                  </div>
+
+                  <div class="datetime-input-wrapper">
+                    <input type="time" id="timeInput" step="1" class="datetime-picker-input" required>
+                  </div>
+
+                  <div class="datetime-meta-strip">
+                    <div class="meta-item">
+                      <span class="meta-label">UTC Time</span>
+                      <span class="meta-value font-mono" id="timeDisplay12">05:52:06 AM</span>
+                    </div>
+                    <div class="meta-item ais-highlight">
+                      <span class="meta-label">AIS-140:</span>
+                      <span class="meta-value font-mono ais-code" id="timeFormattedHint">055206</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Live UTC Clock Sync Bar -->
+              <div class="datetime-sync-bar">
+                <div class="sync-status-indicator">
+                  <span class="live-pulse-dot" id="utcSyncDot"></span>
+                  <div class="sync-status-text">
+                    <strong id="utcSyncStatusTitle">Live UTC Clock Synchronized</strong>
+                    <span id="utcSyncStatusSub">Updating second-by-second for real-time AIS-140 packet telemetry</span>
+                  </div>
+                </div>
+                <label class="switch-toggle" title="Toggle live UTC clock synchronization">
+                  <input type="checkbox" id="chkLiveUtcSync" checked>
+                  <span class="switch-slider"></span>
+                </label>
+              </div>
+            </div>
+
+            <!-- Latitude & Longitude Manual Entry -->
+            <div class="grid-2col mt-3">
+              <div class="form-group">
+                <label for="latInput">Latitude (Manual Entry) <span class="required">*</span></label>
+                <div class="input-with-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M12 2a8 8 0 0 0-8 8c0 5.25 8 12 8 12s8-6.75 8-12a8 8 0 0 0-8-8z"></path>
+                    <circle cx="12" cy="10" r="3"></circle>
+                  </svg>
+                  <input type="number" id="latInput" step="any" min="-90" max="90" placeholder="e.g. 17.383171"
+                    value="17.383171" required>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="lonInput">Longitude (Manual Entry) <span class="required">*</span></label>
+                <div class="input-with-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <line x1="2" y1="12" x2="22" y2="12"></line>
+                  </svg>
+                  <input type="number" id="lonInput" step="any" min="-180" max="180" placeholder="e.g. 78.575109"
+                    value="78.575109" required>
+                </div>
+              </div>
+            </div>
+
+            <!-- Quick Location Presets -->
+            <div class="presets-row mt-2">
+              <span class="presets-label">City Presets:</span>
+              <div class="preset-pills">
+                <button type="button" class="preset-pill active" data-lat="17.383171" data-lon="78.575109">Hyderabad</button>
+                <button type="button" class="preset-pill" data-lat="26.912434" data-lon="75.787270">Jaipur</button>
+                <button type="button" class="preset-pill" data-lat="28.613939" data-lon="77.209023">Delhi</button>
+                <button type="button" class="preset-pill" data-lat="19.076090" data-lon="72.877426">Mumbai</button>
+                <button type="button" class="preset-pill" data-lat="12.971599" data-lon="77.594566">Bengaluru</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Section: Send Packet (Active Tab on Mobile, Lower Half of Left Column on Desktop) -->
+      <div class="tab-pane-mobile mobile-tab-pane tab-pane-send active" id="paneSend">
+
+        <!-- Active Destination Quick Status Pill (Visible on Mobile) -->
+        <div class="active-dest-banner" id="activeDestBanner">
+          <div class="dest-banner-info">
+            <span class="dest-banner-dot"></span>
+            <span class="dest-banner-label">Target:</span>
+            <strong class="dest-banner-value font-mono" id="destBannerText">127.0.0.1:8080 (TCP)</strong>
+          </div>
+          <button type="button" class="dest-edit-btn" id="btnEditDest"
+            title="Modify Destination IP, Port, or Protocol in Device Info">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+              <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+            </svg>
+            <span>Device Info &rarr;</span>
+          </button>
+        </div>
+
+        <!-- 3. Packet Template & Placeholders Card -->
+        <div class="card" id="templateCard">
+          <div class="card-header">
+            <div class="card-title-group">
+              <svg class="card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="4 17 10 11 4 5"></polyline>
+                <line x1="12" y1="19" x2="20" y2="19"></line>
+              </svg>
+              <h2>3. Packet Template &amp; Placeholders</h2>
+            </div>
+            <!-- Template Preset Selector -->
+            <div class="template-selector-wrap">
+              <select id="templatePresetSelect" aria-label="Select Template Preset">
+                <option value="ais140" selected>AIS-140 Standard Telemetry ($PVT Format)</option>
+                <option value="keyvalue">Key-Value Pair (Standard Telemetry)</option>
+                <option value="json">JSON IoT Payload</option>
+                <option value="hello">Simple Message: "hello"</option>
+                <option value="hello_time">Message + Timestamp: "hello {TIMESTAMP}"</option>
+                <option value="nmea">NMEA GPS ($GPRMC Style)</option>
+                <option value="csv">Compact CSV Format</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="card-body">
+            <!-- Quick Message Presets -->
+            <div class="presets-row mb-2">
+              <span class="presets-label">Quick Messages:</span>
+              <div class="preset-pills">
+                <button type="button" class="preset-pill active" data-preset-select="ais140">AIS-140 PVT</button>
+                <button type="button" class="preset-pill" data-quick-msg="hello">hello</button>
+                <button type="button" class="preset-pill" data-quick-msg="hello {TIMESTAMP}">hello + time</button>
+                <button type="button" class="preset-pill" data-quick-msg="PING">PING</button>
+                <button type="button" class="preset-pill" data-quick-msg="IMEI={IMEI},VEHICLE={VEHICLE_NO},TIME={TIMESTAMP}">IMEI + Veh + Time</button>
+              </div>
+            </div>
+
+            <!-- Placeholders Quick Insertion -->
+            <div class="chips-row">
+              <span class="chips-label">Insert Placeholders:</span>
+              <button type="button" class="chip-btn" data-insert="{IMEI}" title="Device 15-digit IMEI">+ {IMEI}</button>
+              <button type="button" class="chip-btn" data-insert="{VEHICLE_NO}" title="Vehicle Number (e.g. RJ40GA5790)">+ {VEHICLE_NO}</button>
+              <button type="button" class="chip-btn" data-insert="{DATE_DDMMYYYY}" title="AIS-140 Date format (DDMMYYYY)">+ {DATE_DDMMYYYY}</button>
+              <button type="button" class="chip-btn" data-insert="{TIME_HHMMSS}" title="AIS-140 UTC Time format (HHMMSS)">+ {TIME_HHMMSS}</button>
+              <button type="button" class="chip-btn" data-insert="{DATE}" title="Selected Date (YYYY-MM-DD)">+ {DATE}</button>
+              <button type="button" class="chip-btn" data-insert="{UTC_TIME}" title="Selected UTC Time (HH:MM:SS)">+ {UTC_TIME}</button>
+              <button type="button" class="chip-btn" data-insert="{LATITUDE}" title="Latitude">+ {LATITUDE}</button>
+              <button type="button" class="chip-btn" data-insert="{LONGITUDE}" title="Longitude">+ {LONGITUDE}</button>
+              <button type="button" class="chip-btn" data-insert="{TIMESTAMP}" title="Backend Authoritative Timestamp">+ {TIMESTAMP}</button>
+            </div>
+
+            <!-- Action bar to Paste Values into Packet -->
+            <div class="template-action-row mt-2">
+              <button type="button" class="btn-paste-values" id="btnPasteValuesToPacket" title="Substitute all form values (IMEI, Vehicle No, Date, Time, Coordinates) directly into this packet">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path>
+                  <rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect>
+                  <path d="M12 11v6"></path>
+                  <path d="M9 14l3 3 3-3"></path>
+                </svg>
+                <span>Paste Values into Packet</span>
+              </button>
+
+              <label class="auto-sync-toggle" title="Automatically keep packet template synced with all form inputs">
+                <input type="checkbox" id="chkAutoPasteValues" checked>
+                <span>Auto-Paste Values</span>
+              </label>
+            </div>
+
+            <div class="form-group mt-2">
+              <textarea id="templateArea" rows="3" spellcheck="false"
+                placeholder="Enter packet format or message (e.g. hello, 1234567890-)..."
+                required>$PVT,BSTPL,BSTV1.0,NR,01,L,{IMEI},{VEHICLE_NO},1,{DATE_DDMMYYYY},{TIME_HHMMSS},{LATITUDE},N,{LONGITUDE},E,000.00,251,28,0496,0.00,0.62,airtel,1,1,15.44,4.2,0,O,28,404,49,4b3d,dea1b17,dea1b16,4b3d,93,dea1b16,4b3d,94,dc01a0d,4b3d,87,dea1b21,4b3d,92,0000,00,000283,240*</textarea>
+              <span class="field-hint">Placeholders like {IMEI}, {VEHICLE_NO}, {DATE_DDMMYYYY}, {TIME_HHMMSS}, {LATITUDE}, and {LONGITUDE} are automatically populated from the inputs above.</span>
+            </div>
+
+            <!-- Real-time Packet Payload Display in Send Packet pane -->
+            <div class="packet-live-preview-box mt-2" id="section3LivePreviewBox">
+              <div class="packet-live-preview-header">
+                <div class="packet-live-preview-title">
+                  <span class="preview-status-dot"></span>
+                  <strong>Packet Payload (Ready to Transmit):</strong>
+                </div>
+                <div style="display: flex; align-items: center; gap: 6px;">
+                  <span class="byte-badge font-mono" id="section3ByteBadge">0 Bytes</span>
+                  <button type="button" class="btn-copy-chip" id="btnCopySection3Payload" title="Copy exact payload">Copy</button>
+                </div>
+              </div>
+              <div class="packet-live-preview-content font-mono" id="section3PreviewContent">--</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Transmission Controls & Actions Card -->
+        <div class="actions-card" id="actionsCard">
+          <!-- Repeat Mode Option -->
+          <div class="repeat-row">
+            <label class="switch-container">
+              <input type="checkbox" id="chkRepeatMode">
+              <span class="switch-slider"></span>
+              <span class="switch-label">Enable Configurable Repeat Mode</span>
+            </label>
+            <div class="repeat-controls" id="repeatControls" style="display: none;">
+              <span>Every</span>
+              <input type="number" id="repeatInterval" min="1" max="60" value="3" style="width: 55px;">
+              <span>sec,</span>
+              <span>limit</span>
+              <input type="number" id="repeatLimit" min="2" max="100" value="5" style="width: 55px;">
+              <span>packets</span>
+            </div>
+          </div>
+
+          <!-- Mobile-Visible Alert Box with 1-Click Recovery -->
+          <div class="alert-box mobile-alert" id="errorAlertMobile" style="display: none; margin-bottom: 12px;">
+            <div class="alert-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10"></circle>
+                <line x1="12" y1="8" x2="12" y2="12"></line>
+                <line x1="12" y1="16" x2="12.01" y2="16"></line>
+              </svg>
+            </div>
+            <div class="alert-content">
+              <h4 id="errorTitleMobile">Connection Failed</h4>
+              <p id="errorMsgMobile">Error details will appear here.</p>
+              <small id="errorDetailsMobile"></small>
+
+              <!-- Mobile 1-Click Recovery Actions -->
+              <div class="alert-actions" id="alertActionsMobile" style="display: none;">
+                <button type="button" class="alert-btn primary" id="btnSwitchToUdpMobile" title="Switch to UDP">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+                  </svg>
+                  <span>⚡ Switch to UDP &amp; Send</span>
+                </button>
+                <button type="button" class="alert-btn secondary" id="btnUseMockReceiverMobile" title="Use Local Receiver 8080">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <polyline points="12 6 12 12 14 14"></polyline>
+                  </svg>
+                  <span>📡 Use Local (8080)</span>
+                </button>
+                <button type="button" class="alert-btn accent" id="btnStartCustomReceiverMobile" style="display: none;">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                  </svg>
+                  <span id="btnStartCustomReceiverTextMobile">▶ Start Receiver &amp; Send</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="buttons-grid">
+            <!-- Primary Send Button -->
+            <button type="button" class="btn-primary" id="btnSendPacket">
+              <span class="spinner" id="sendSpinner"></span>
+              <svg class="btn-icon" id="sendIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                stroke-width="2">
+                <line x1="22" y1="2" x2="11" y2="13"></line>
+                <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+              </svg>
+              <span id="sendBtnLabel">Send Packet</span>
+            </button>
+
+            <!-- Emergency / Repeat Abort Button -->
+            <button type="button" class="btn-danger" id="btnStopRepeat" style="display: none;">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="6" y="6" width="12" height="12"></rect>
+              </svg>
+              <span>Stop Transmission</span>
+            </button>
+
+            <!-- Clear Fields Button -->
+            <button type="button" class="btn-secondary" id="btnClearFields" title="Clear all input fields">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="3 6 5 6 21 6"></polyline>
+                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+              </svg>
+              <span>Clear Fields</span>
+            </button>
+
+            <!-- Reset Form Button -->
+            <button type="button" class="btn-secondary" id="btnResetForm" title="Reset all fields to default values">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+                <path d="M3 3v5h5"></path>
+              </svg>
+              <span>Reset Form</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Right Column (Desktop) -->
+    <div class="layout-col col-right">
+
+      <!-- Section: Monitor (Tab on Mobile, Upper Half of Right Column on Desktop) -->
+      <div class="tab-pane-mobile mobile-tab-pane tab-pane-monitor" id="paneMonitor">
+
+        <!-- Live Packet Preview Card -->
+        <div class="card preview-card" id="previewCard">
+          <div class="card-header">
+            <div class="card-title-group">
+              <svg class="card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+              <h2>Dynamic Packet Preview</h2>
+            </div>
+            <div class="preview-actions">
+              <span class="byte-badge" id="previewByteBadge">0 Bytes</span>
+              <button type="button" class="btn-subtle" id="btnCopyPreview" title="Copy preview text to clipboard">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                </svg>
+                <span id="copyPreviewText">Copy</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="card-body">
+            <div class="preview-box" id="previewContent">
+              Loading preview...
+            </div>
+            <div class="preview-note">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10"></circle>
+                <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                <line x1="12" y1="8" x2="12" y2="12"></line>
+              </svg>
+              <span>Preview dynamically reflects current inputs. The authoritative timestamp is generated by the backend
+                clock upon transmission.</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Connection & Transmission Status Card -->
+        <div class="card status-card" id="statusCard">
+          <div class="card-header">
+            <div class="card-title-group">
+              <svg class="card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"></path>
+              </svg>
+              <h2>Transmission Status &amp; Telemetry</h2>
+            </div>
+            <div class="status-indicator-badge" id="statusBadge">
+              Ready
+            </div>
+          </div>
+
+          <div class="card-body">
+            <!-- Status Grid Metrics -->
+            <div class="metrics-grid">
+              <div class="metric-item">
+                <span class="metric-label">Connection Status</span>
+                <span class="metric-value" id="dispConnStatus">Ready</span>
+              </div>
+
+              <div class="metric-item">
+                <span class="metric-label">Generated Timestamp</span>
+                <span class="metric-value font-mono highlight" id="dispTimestamp">--</span>
+              </div>
+
+              <div class="metric-item">
+                <span class="metric-label">Bytes Transmitted</span>
+                <span class="metric-value font-mono" id="dispBytes">0 Bytes</span>
+              </div>
+
+              <div class="metric-item">
+                <span class="metric-label">Destination &amp; Protocol</span>
+                <span class="metric-value font-mono" id="dispDest">127.0.0.1:8080 (TCP)</span>
+              </div>
+            </div>
+
+            <!-- Semantic Delivery Distinction Banner -->
+            <div class="delivery-notice-banner" id="deliveryNotice">
+              <strong>Protocol Semantics:</strong>
+              <span id="deliveryNoticeText">Ready for packet transmission. Select TCP or UDP and click 'Send
+                Packet'.</span>
+            </div>
+
+            <!-- Built-in Test Receiver Live Status -->
+            <div class="receiver-live-banner" id="receiverLiveBanner">
+              <div class="receiver-status-pill">
+                <span class="status-dot online"></span>
+                <span id="receiverTitleText">Built-in Test Receiver Active (Port 8080 TCP/UDP)</span>
+              </div>
+              <span class="receiver-last-pkt font-mono" id="receiverLastPktText">Ready to capture local test packets</span>
+            </div>
+
+            <!-- Alert / Error Display Box with Quick 1-Click Recovery -->
+            <div class="alert-box" id="errorAlert" style="display: none;">
+              <div class="alert-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <line x1="12" y1="8" x2="12" y2="12"></line>
+                  <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                </svg>
+              </div>
+              <div class="alert-content">
+                <h4 id="errorTitle">Connection Failed</h4>
+                <p id="errorMsg">Error details will appear here.</p>
+                <small id="errorDetails"></small>
+
+                <!-- Intelligent 1-Click Recovery Actions -->
+                <div class="alert-actions" id="alertActions" style="display: none;">
+                  <button type="button" class="alert-btn primary" id="btnSwitchToUdp" title="IoT gateways often listen on UDP without handshake requirement">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+                    </svg>
+                    <span>⚡ Switch to UDP &amp; Send Now</span>
+                  </button>
+                  <button type="button" class="alert-btn secondary" id="btnUseMockReceiver" title="Direct packet to local built-in test receiver on port 8080">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <circle cx="12" cy="12" r="10"></circle>
+                      <polyline points="12 6 12 12 14 14"></polyline>
+                    </svg>
+                    <span>📡 Test with Local Receiver (127.0.0.1:8080)</span>
+                  </button>
+                  <button type="button" class="alert-btn accent" id="btnStartCustomReceiver" style="display: none;" title="Start a receiver on the target local port">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                    </svg>
+                    <span id="btnStartCustomReceiverText">▶ Start Receiver &amp; Retry</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Mobile Phone Preview & QR Code Card -->
+        <div class="card qr-card" id="qrCodeCard">
+          <div class="card-header">
+            <div class="card-title-group">
+              <svg class="card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect>
+                <line x1="12" y1="18" x2="12.01" y2="18"></line>
+              </svg>
+              <h2>Mobile Phone Preview &amp; QR Code</h2>
+            </div>
+            <span class="qr-status-pill" id="qrNetworkStatus" title="Local Wi-Fi Network">
+              <span class="status-dot online"></span>
+              <span id="qrNetworkLabel">Wi-Fi LAN Active</span>
+            </span>
+          </div>
+
+          <div class="card-body">
+            <div class="qr-flex-layout">
+              <!-- Left: QR Code Graphic Frame -->
+              <div class="qr-graphic-frame">
+                <div class="qr-svg-wrapper" id="qrSvgWrapper" title="Scan with your phone camera to open mobile view">
+                  <img id="qrCodeImg" src="/qr-code" alt="Scan QR Code to open in Mobile Phone" width="168" height="168">
+                  <div class="qr-corner tl"></div>
+                  <div class="qr-corner tr"></div>
+                  <div class="qr-corner bl"></div>
+                  <div class="qr-corner br"></div>
+                </div>
+                <span class="qr-scan-hint">Scan with Camera</span>
+              </div>
+
+              <!-- Right: Connection details & Action buttons -->
+              <div class="qr-details-pane">
+                <p class="qr-lead-text">
+                  Point your smartphone camera at this QR code to immediately preview and control this app in <strong>Mobile View</strong>.
+                </p>
+
+                <div class="qr-url-box">
+                  <div class="qr-url-label">Direct Mobile URL:</div>
+                  <div class="qr-url-input-wrap">
+                    <input type="text" class="qr-url-input font-mono" id="qrUrlInput" value="http://127.0.0.1:8000/" readonly>
+                    <button type="button" class="btn-subtle" id="btnCopyQrUrl" title="Copy mobile URL to clipboard">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                      </svg>
+                      <span id="copyQrUrlText">Copy</span>
+                    </button>
+                    <a href="http://127.0.0.1:8000/" target="_blank" class="btn-subtle" id="btnOpenMobileUrl" title="Open mobile URL in new tab">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+                        <polyline points="15 3 21 3 21 9"></polyline>
+                        <line x1="10" y1="14" x2="21" y2="3"></line>
+                      </svg>
+                      <span>Open</span>
+                    </a>
+                  </div>
+                </div>
+
+                <div class="qr-tips-list">
+                  <div class="qr-tip-item">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M5 12.55a11 11 0 0 1 14.08 0"></path>
+                      <path d="M1.42 9a16 16 0 0 1 21.16 0"></path>
+                      <path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path>
+                      <line x1="12" y1="20" x2="12.01" y2="20"></line>
+                    </svg>
+                    <span>Connect phone to the same Wi-Fi / local network.</span>
+                  </div>
+                  <div class="qr-tip-item">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <polyline points="4 17 10 11 4 5"></polyline>
+                      <line x1="12" y1="19" x2="20" y2="19"></line>
+                    </svg>
+                    <span>Displays optimized mobile layout with bottom footer navigation.</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Section: History (Tab on Mobile, Lower Half of Right Column on Desktop) -->
+      <div class="tab-pane-mobile mobile-tab-pane tab-pane-history" id="paneHistory">
+
+        <!-- Transmission History Card -->
+        <div class="card history-card" id="historyCard">
+          <div class="card-header">
+            <div class="card-title-group">
+              <svg class="card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10"></circle>
+                <polyline points="12 6 12 12 14 14"></polyline>
+              </svg>
+              <h2>Transmission History</h2>
+              <span class="history-count" id="historyCount">0 records</span>
+            </div>
+            <button type="button" class="btn-subtle" id="btnClearHistory" title="Clear all transmission history">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+              </svg>
+              <span>Clear History</span>
+            </button>
+          </div>
+
+          <div class="card-body">
+            <div class="history-table-wrapper">
+              <table class="history-table" id="historyTable">
+                <thead>
+                  <tr>
+                    <th>Time</th>
+                    <th>Proto</th>
+                    <th>Destination</th>
+                    <th>Vehicle</th>
+                    <th>Status</th>
+                    <th>Bytes</th>
+                    <th>Packet Data</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody id="historyBody">
+                  <tr class="empty-row">
+                    <td colspan="8">No packet transmissions yet. Configure parameters and click 'Send Packet'.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+  </main>
+
+  <!-- Mobile App Bottom Footer Navigation Bar (Visible in Mobile View Only) -->
+  <footer class="mobile-footer-nav" id="mobileFooterNav" aria-label="Mobile Bottom Navigation">
+    <button type="button" class="mobile-tab-btn active" data-tab="send" id="tabBtnSend" title="Send Packet">
+      <div class="tab-icon-wrap">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="22" y1="2" x2="11" y2="13"></line>
+          <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+        </svg>
+      </div>
+      <span>Send Packet</span>
+    </button>
+    <button type="button" class="mobile-tab-btn" data-tab="info" id="tabBtnInfo" title="Device Information">
+      <div class="tab-icon-wrap">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="12" y1="16" x2="12" y2="12"></line>
+          <line x1="12" y1="8" x2="12.01" y2="8"></line>
+        </svg>
+      </div>
+      <span>Device Info</span>
+    </button>
+    <button type="button" class="mobile-tab-btn" data-tab="monitor" id="tabBtnMonitor" title="Live Monitor">
+      <div class="tab-icon-wrap">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+          <circle cx="12" cy="12" r="3"></circle>
+        </svg>
+      </div>
+      <span>Monitor</span>
+    </button>
+    <button type="button" class="mobile-tab-btn" data-tab="history" id="tabBtnHistory" title="Transmission History">
+      <div class="tab-icon-wrap">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10"></circle>
+          <polyline points="12 6 12 12 14 14"></polyline>
+        </svg>
+        <span class="mobile-badge" id="mobileHistoryBadge">0</span>
+      </div>
+      <span>History</span>
+    </button>
+  </footer>
+
+  <!-- Success Popup Modal (Mobile & Desktop) -->
+  <div class="modal-backdrop" id="successModal" style="display: none;" role="dialog" aria-modal="true"
+    aria-labelledby="modalSuccessTitle">
+    <div class="modal-card">
+      <button type="button" class="modal-close-btn" id="modalCloseBtn" aria-label="Close dialog">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+
+      <div class="modal-icon-wrap">
+        <div class="success-ring"></div>
+        <svg class="success-check-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+          <polyline points="20 6 9 17 4 12"></polyline>
+        </svg>
+      </div>
+
+      <h3 class="modal-title" id="modalSuccessTitle">Message Sent Successfully!</h3>
+      <p class="modal-subtitle" id="modalSubtitle">Transmitted to destination socket</p>
+
+      <!-- Transmitted Message Preview -->
+      <div class="modal-payload-box">
+        <div class="modal-payload-header">
+          <span>Transmitted Payload:</span>
+          <button type="button" class="btn-subtle" id="modalCopyBtn" title="Copy payload">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+            </svg>
+            <span id="modalCopyText">Copy</span>
+          </button>
+        </div>
+        <pre class="modal-payload-text font-mono" id="modalPayloadText">hello</pre>
+      </div>
+
+      <!-- Quick Metrics Grid -->
+      <div class="modal-stats-grid">
+        <div class="modal-stat">
+          <span class="modal-stat-label">Destination</span>
+          <span class="modal-stat-val font-mono" id="modalDest">127.0.0.1:8080</span>
+        </div>
+        <div class="modal-stat">
+          <span class="modal-stat-label">Vehicle &amp; IMEI</span>
+          <span class="modal-stat-val font-mono" id="modalVehicle">RJ40GA5790</span>
+        </div>
+        <div class="modal-stat">
+          <span class="modal-stat-label">Protocol</span>
+          <span class="modal-stat-val" id="modalProto"><span class="protocol-badge tcp">TCP</span></span>
+        </div>
+        <div class="modal-stat">
+          <span class="modal-stat-label">Size</span>
+          <span class="modal-stat-val font-mono" id="modalBytes">5 Bytes</span>
+        </div>
+        <div class="modal-stat">
+          <span class="modal-stat-label">Latency</span>
+          <span class="modal-stat-val font-mono" id="modalLatency">1.2 ms</span>
+        </div>
+        <div class="modal-stat">
+          <span class="modal-stat-label">Authoritative Timestamp</span>
+          <span class="modal-stat-val font-mono highlight" id="modalTimestamp">2026-11-25 15:35:11</span>
+        </div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="modal-actions">
+        <button type="button" class="btn-primary" id="modalDoneBtn">
+          <span>Done</span>
+        </button>
+        <button type="button" class="btn-secondary" id="modalSendAgainBtn">
+          <span>Send Another</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Transmission Alert / Error Popup Modal with 1-Click Recovery Actions -->
+  <div class="modal-backdrop" id="errorModal" style="display: none;">
+    <div class="modal-card modal-error-card">
+      <button type="button" class="modal-close" id="errorModalCloseBtn" aria-label="Close error modal">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+
+      <div class="modal-icon-wrap error-icon-wrap">
+        <div class="error-ring"></div>
+        <svg class="error-exclamation-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="12" y1="8" x2="12" y2="12"></line>
+          <line x1="12" y1="16" x2="12.01" y2="16"></line>
+        </svg>
+      </div>
+
+      <h3 class="modal-title error-modal-title" id="errorModalTitle">Transmission Alert</h3>
+      <p class="modal-subtitle error-modal-subtitle" id="errorModalSubtitle">Could not complete packet delivery</p>
+
+      <!-- Diagnostic Message Container -->
+      <div class="modal-diag-box">
+        <p class="modal-diag-msg" id="errorModalMsg">Detailed error description will be presented here.</p>
+        <div class="modal-diag-details font-mono" id="errorModalDetails"></div>
+      </div>
+
+      <!-- Quick Metrics Grid -->
+      <div class="modal-stats-grid">
+        <div class="modal-stat">
+          <span class="modal-stat-label">Target Destination</span>
+          <span class="modal-stat-val font-mono" id="errorModalDest">127.0.0.1:2013</span>
+        </div>
+        <div class="modal-stat">
+          <span class="modal-stat-label">Transport Protocol</span>
+          <span class="modal-stat-val" id="errorModalProto"><span class="protocol-badge tcp">TCP</span></span>
+        </div>
+      </div>
+
+      <!-- Recovery Action Buttons -->
+      <div class="modal-actions error-actions-column">
+        <button type="button" class="btn-primary error-recovery-btn" id="errorModalBtnUdp">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+          </svg>
+          <span>⚡ Switch to UDP &amp; Send Now</span>
+        </button>
+
+        <button type="button" class="btn-secondary error-recovery-btn" id="errorModalBtnLocal">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"></circle>
+            <polyline points="12 6 12 12 14 14"></polyline>
+          </svg>
+          <span>📡 Test with Local Receiver (127.0.0.1:8080)</span>
+        </button>
+
+        <button type="button" class="btn-secondary error-recovery-btn accent-border" id="errorModalBtnCustomRec" style="display: none;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polygon points="5 3 19 12 5 21 5 3"></polygon>
+          </svg>
+          <span id="errorModalBtnCustomRecText">▶ Start Receiver &amp; Retry</span>
+        </button>
+
+        <button type="button" class="btn-subtle" id="errorModalDismissBtn" style="margin-top: 4px;">
+          <span>Dismiss</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div class="toast" id="toast">Copied to clipboard</div>
+
+  <script src="script.js"></script>
+</body>
+
+</html>
