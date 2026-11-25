@@ -6,10 +6,25 @@
 (function () {
   'use strict';
 
-  // API Base URL - supports browser HTTP navigation or file:// standalone mode
-  const API_BASE = (window.location.protocol.startsWith('http'))
-    ? window.location.origin
-    : 'http://127.0.0.1:8000';
+  // API Base URL - uses Render backend on Netlify/static hosts, while preserving local & direct Render origins
+  const RENDER_BACKEND_URL = 'https://ip-port-2.onrender.com';
+  const API_BASE = (() => {
+    if (window.API_BASE_URL) {
+      return String(window.API_BASE_URL).replace(/\/+$/, '');
+    }
+    const host = window.location.hostname;
+    if (
+      window.location.protocol.startsWith('http') &&
+      (host === 'localhost' || host === '127.0.0.1' || host.endsWith('.onrender.com'))
+    ) {
+      return window.location.origin;
+    }
+    const meta = document.querySelector('meta[name="api-base-url"]');
+    if (meta && meta.content && meta.content.trim()) {
+      return meta.content.trim().replace(/\/+$/, '');
+    }
+    return RENDER_BACKEND_URL;
+  })();
 
   // State Management
   const state = {
@@ -229,6 +244,18 @@
     updateLivePreview();
     updateImeiCounter();
     updateDestinationDisplay();
+    if (el.qrCodeImg) {
+      const initialPreviewUrl = (window.location.protocol.startsWith('http') && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1')
+        ? `${window.location.origin}/`
+        : '';
+      if (initialPreviewUrl) {
+        if (el.qrUrlInput) el.qrUrlInput.value = initialPreviewUrl;
+        if (el.btnOpenMobileUrl) el.btnOpenMobileUrl.href = initialPreviewUrl;
+        el.qrCodeImg.src = `${API_BASE}/qr-code?url=${encodeURIComponent(initialPreviewUrl)}`;
+      } else {
+        el.qrCodeImg.src = `${API_BASE}/qr-code`;
+      }
+    }
     checkBackendHealth();
     fetchHistory();
 
@@ -1413,20 +1440,29 @@
           el.serverClockText.textContent = data.backend_time.split(' ')[1] || data.backend_time;
         }
 
-        // Sync QR code and mobile preview URL with actual LAN IP
-        if (data.mobile_url) {
-          if (el.qrUrlInput && el.qrUrlInput.value !== data.mobile_url) {
-            el.qrUrlInput.value = data.mobile_url;
+        // Sync QR code and mobile preview URL
+        const isPublicFrontend = window.location.protocol.startsWith('http')
+          && window.location.hostname !== 'localhost'
+          && window.location.hostname !== '127.0.0.1';
+        const mobilePreviewUrl = isPublicFrontend
+          ? `${window.location.origin}/`
+          : (data.mobile_url || '');
+
+        if (mobilePreviewUrl) {
+          if (el.qrUrlInput && el.qrUrlInput.value !== mobilePreviewUrl) {
+            el.qrUrlInput.value = mobilePreviewUrl;
           }
           if (el.btnOpenMobileUrl) {
-            el.btnOpenMobileUrl.href = data.mobile_url;
+            el.btnOpenMobileUrl.href = mobilePreviewUrl;
           }
-          if (el.qrNetworkLabel && data.lan_ip) {
-            el.qrNetworkLabel.textContent = `Wi-Fi: ${data.lan_ip}`;
+          if (el.qrNetworkLabel) {
+            el.qrNetworkLabel.textContent = isPublicFrontend
+              ? 'Public HTTPS Live'
+              : (data.lan_ip ? `Wi-Fi: ${data.lan_ip}` : 'Wi-Fi LAN Active');
           }
-          if (el.qrCodeImg && (!el.qrCodeImg.dataset.loadedUrl || el.qrCodeImg.dataset.loadedUrl !== data.mobile_url)) {
-            el.qrCodeImg.dataset.loadedUrl = data.mobile_url;
-            el.qrCodeImg.src = `${API_BASE}/qr-code?url=${encodeURIComponent(data.mobile_url)}`;
+          if (el.qrCodeImg && (!el.qrCodeImg.dataset.loadedUrl || el.qrCodeImg.dataset.loadedUrl !== mobilePreviewUrl)) {
+            el.qrCodeImg.dataset.loadedUrl = mobilePreviewUrl;
+            el.qrCodeImg.src = `${API_BASE}/qr-code?url=${encodeURIComponent(mobilePreviewUrl)}`;
           }
         }
 
