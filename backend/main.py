@@ -1,3 +1,4 @@
+
 """Main FastAPI application for IoT Device Packet Sender.
 
 Provides REST APIs for:
@@ -10,6 +11,7 @@ Serves static frontend files for a full turnkey experience.
 """
 
 import os
+import sys
 import re
 import socket
 import threading
@@ -17,6 +19,11 @@ import ipaddress
 from typing import Literal, Optional, List, Dict, Any
 from datetime import datetime
 from pathlib import Path
+
+# Ensure backend directory is in sys.path so imports work regardless of working directory (e.g. on Render)
+backend_dir = Path(__file__).resolve().parent
+if str(backend_dir) not in sys.path:
+    sys.path.insert(0, str(backend_dir))
 
 from fastapi import FastAPI, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
@@ -591,7 +598,9 @@ async def get_qr_code(url: Optional[str] = None):
         import qrcode.image.svg
         import io
 
-        target_url = url.strip() if url and url.strip() else f"http://{get_local_lan_ip()}:{PORT}/"
+        render_url = os.getenv("RENDER_EXTERNAL_URL")
+        default_target = (render_url.rstrip("/") + "/") if render_url else f"http://{get_local_lan_ip()}:{PORT}/"
+        target_url = url.strip() if url and url.strip() else default_target
         
         factory = qrcode.image.svg.SvgPathImage
         img = qrcode.make(target_url, image_factory=factory, box_size=10, border=2)
@@ -642,7 +651,12 @@ async def get_system_info():
     """Returns backend system status, server time, LAN IP and mobile preview URL."""
     now = datetime.now()
     lan_ip = get_local_lan_ip()
-    mobile_url = f"http://{lan_ip}:{PORT}/"
+    render_url = os.getenv("RENDER_EXTERNAL_URL")
+    if render_url:
+        mobile_url = render_url.rstrip("/") + "/"
+    else:
+        mobile_url = f"http://{lan_ip}:{PORT}/"
+
     return {
         "app_name": "IoT Device Packet Sender",
         "status": "online",
@@ -690,7 +704,9 @@ if __name__ == "__main__":
     print("  IoT Device Packet Sender Backend Running")
     print(f"  * Laptop / Local Browser : http://127.0.0.1:{PORT}/")
     print(f"  * Mobile Phone (Wi-Fi)   : http://{lan_ip}:{PORT}/")
-    print(f"  * Scan QR Code on Screen : http://{lan_ip}:{PORT}/qr-code")
+    if os.getenv("RENDER_EXTERNAL_URL"):
+        print(f"  * Render Public Cloud URL: {os.getenv('RENDER_EXTERNAL_URL')}")
     print("=" * 64)
     app_dir = str(Path(__file__).resolve().parent)
-    uvicorn.run("main:app", host=HOST, port=PORT, reload=True, app_dir=app_dir)
+    is_reload = os.getenv("RENDER") is None and os.getenv("ENVIRONMENT") != "production"
+    uvicorn.run("main:app", host=HOST, port=PORT, reload=is_reload, app_dir=app_dir)
