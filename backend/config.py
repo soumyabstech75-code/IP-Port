@@ -10,8 +10,8 @@ import socket
 from typing import List, Tuple
 
 # Server settings
-# Use 0.0.0.0 by default to listen on all interfaces (loopback 127.0.0.1 and local Wi-Fi LAN IP) so mobile phones can connect via QR code
-HOST = os.getenv("HOST", "0.0.0.0")
+# Bind to 127.0.0.1 by default for local-only safety and a directly clickable browser URL (override with HOST=0.0.0.0 for LAN/QR access)
+HOST = os.getenv("HOST", "127.0.0.1")
 PORT = int(os.getenv("PORT", "8000"))
 
 # Socket communication limits

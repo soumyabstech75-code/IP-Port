@@ -678,15 +678,27 @@ frontend_path = Path(__file__).resolve().parent.parent / "frontend"
 if frontend_path.exists():
     @app.get("/")
     async def serve_index():
-        return FileResponse(frontend_path / "index.html", media_type="text/html; charset=utf-8")
+        return FileResponse(
+            frontend_path / "index.html",
+            media_type="text/html; charset=utf-8",
+            headers={"Cache-Control": "no-cache"}
+        )
 
     @app.get("/style.css")
     async def serve_style():
-        return FileResponse(frontend_path / "style.css", media_type="text/css; charset=utf-8")
+        return FileResponse(
+            frontend_path / "style.css",
+            media_type="text/css; charset=utf-8",
+            headers={"Cache-Control": "no-cache"}
+        )
 
     @app.get("/script.js")
     async def serve_script():
-        return FileResponse(frontend_path / "script.js", media_type="application/javascript; charset=utf-8")
+        return FileResponse(
+            frontend_path / "script.js",
+            media_type="application/javascript; charset=utf-8",
+            headers={"Cache-Control": "no-cache"}
+        )
 
     @app.get("/manifest.json")
     async def serve_manifest():

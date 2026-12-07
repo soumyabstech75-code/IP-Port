@@ -39,7 +39,13 @@
     history: [],
     uploadedVehicles: [],
     currentVehicleIndex: -1,
-    liveUtcSync: true
+    liveUtcSync: true,
+    defaultDest: {
+      ip: '127.0.0.1',
+      port: '8080',
+      protocol: 'TCP',
+      timeout: '4.0'
+    }
   };
 
   // DOM Elements Cache
@@ -51,6 +57,13 @@
     serverClockText: document.getElementById('serverClockText'),
 
     // Destination
+    btnOpenDestModal: document.getElementById('btnOpenDestModal'),
+    btnChooseDestInline: document.getElementById('btnChooseDestInline'),
+    destModal: document.getElementById('destModal'),
+    destModalCloseBtn: document.getElementById('destModalCloseBtn'),
+    destModalSaveBtn: document.getElementById('destModalSaveBtn'),
+    destModalCancelBtn: document.getElementById('destModalCancelBtn'),
+    destPresetSelect: document.getElementById('destPresetSelect'),
     destIp: document.getElementById('destIp'),
     destPort: document.getElementById('destPort'),
     destIpHint: document.getElementById('destIpHint'),
@@ -238,6 +251,7 @@
 
   function init() {
     initTheme();
+    applyDestinationFromConfig();
     initDateTimePickers();
     bindEvents();
     bindVehicleFileEvents();
@@ -267,6 +281,111 @@
 
     // Live UTC clock ticker advances every second
     setInterval(tickUtcClock, 1000);
+  }
+
+  function applyDestinationFromConfig() {
+    const params = new URLSearchParams(window.location.search);
+    const cfg = window.APP_DEST_CONFIG || {};
+    let saved = {};
+    try {
+      const raw = localStorage.getItem('iot_packet_dest');
+      if (raw) saved = JSON.parse(raw) || {};
+    } catch {
+      saved = {};
+    }
+
+    const ip = (params.get('ip') || saved.ip || cfg.ip || (el.destIp ? el.destIp.value : '') || '127.0.0.1').trim();
+    const port = String(params.get('port') || saved.port || cfg.port || (el.destPort ? el.destPort.value : '') || '8080').trim();
+    const protoRaw = (params.get('protocol') || params.get('proto') || saved.protocol || cfg.protocol || getSelectedProtocol() || 'TCP').toUpperCase();
+    const protocol = (protoRaw === 'UDP') ? 'UDP' : 'TCP';
+    const timeout = String(params.get('timeout') || saved.timeout || cfg.timeout || (el.timeoutInput ? el.timeoutInput.value : '') || '4.0').trim();
+
+    state.defaultDest = { ip, port, protocol, timeout };
+
+    if (el.destIp) el.destIp.value = ip;
+    if (el.destPort) el.destPort.value = port;
+    if (el.timeoutInput) el.timeoutInput.value = timeout;
+    const protoRadio = document.querySelector(`input[name="protocol"][value="${protocol}"]`);
+    if (protoRadio) {
+      protoRadio.checked = true;
+      applyProtocolSelection(protocol);
+    }
+    syncDestPresetSelect();
+  }
+
+  function syncDestPresetSelect() {
+    if (!el.destPresetSelect || !el.destIp || !el.destPort) return;
+    const key = `${el.destIp.value.trim()}:${el.destPort.value.trim()}|${getSelectedProtocol()}`;
+    const hasMatch = Array.from(el.destPresetSelect.options).some(opt => opt.value === key);
+    el.destPresetSelect.value = hasMatch ? key : 'custom';
+  }
+
+  let destSnapshot = null;
+
+  function openDestModal() {
+    if (!el.destModal) return;
+    destSnapshot = {
+      ip: el.destIp ? el.destIp.value : '127.0.0.1',
+      port: el.destPort ? el.destPort.value : '8080',
+      timeout: el.timeoutInput ? el.timeoutInput.value : '4.0',
+      protocol: getSelectedProtocol()
+    };
+    syncDestPresetSelect();
+    el.destModal.style.display = 'flex';
+  }
+
+  function closeDestModal(restoreSnapshot = false) {
+    if (restoreSnapshot && destSnapshot) {
+      if (el.destIp) {
+        el.destIp.value = destSnapshot.ip;
+        el.destIp.classList.remove('is-invalid');
+      }
+      if (el.destPort) {
+        el.destPort.value = destSnapshot.port;
+        el.destPort.classList.remove('is-invalid');
+      }
+      if (el.timeoutInput) el.timeoutInput.value = destSnapshot.timeout;
+      const protoRadio = document.querySelector(`input[name="protocol"][value="${destSnapshot.protocol}"]`);
+      if (protoRadio) {
+        protoRadio.checked = true;
+        applyProtocolSelection(destSnapshot.protocol);
+      }
+      updateDestinationDisplay();
+    }
+    destSnapshot = null;
+    if (el.destModal) el.destModal.style.display = 'none';
+  }
+
+  function saveDestModal() {
+    const ip = el.destIp ? el.destIp.value.trim() : '';
+    const portNum = parseInt(el.destPort ? el.destPort.value : '', 10);
+    const timeoutVal = el.timeoutInput ? (el.timeoutInput.value.trim() || '4.0') : '4.0';
+    const protocol = getSelectedProtocol();
+
+    let valid = true;
+    if (!ip) {
+      if (el.destIp) el.destIp.classList.add('is-invalid');
+      valid = false;
+    }
+    if (isNaN(portNum) || portNum < 1 || portNum > 65535) {
+      if (el.destPort) el.destPort.classList.add('is-invalid');
+      valid = false;
+    }
+    if (!valid) {
+      showToast('Enter a valid Host/IP and Port (1 - 65535).');
+      return;
+    }
+
+    const updated = { ip, port: String(portNum), protocol, timeout: timeoutVal };
+    state.defaultDest = updated;
+    try {
+      localStorage.setItem('iot_packet_dest', JSON.stringify(updated));
+    } catch {
+      // Ignore storage errors in private mode
+    }
+    updateDestinationDisplay();
+    closeDestModal(false);
+    showToast('Destination IP & Port updated.');
   }
 
   function initTheme() {
@@ -620,9 +739,54 @@
     if (el.errorModalCloseBtn) el.errorModalCloseBtn.addEventListener('click', closeErrorModal);
     if (el.errorModalDismissBtn) el.errorModalDismissBtn.addEventListener('click', closeErrorModal);
 
+    // Destination Picker Modal
+    if (el.btnOpenDestModal) el.btnOpenDestModal.addEventListener('click', openDestModal);
+    if (el.btnChooseDestInline) el.btnChooseDestInline.addEventListener('click', openDestModal);
+    if (el.destModalCloseBtn) el.destModalCloseBtn.addEventListener('click', () => closeDestModal(true));
+    if (el.destModalCancelBtn) el.destModalCancelBtn.addEventListener('click', () => closeDestModal(true));
+    if (el.destModalSaveBtn) el.destModalSaveBtn.addEventListener('click', saveDestModal);
+    if (el.destModal) {
+      el.destModal.addEventListener('click', (e) => {
+        if (e.target === el.destModal) closeDestModal(true);
+      });
+    }
+    if (el.destPresetSelect) {
+      el.destPresetSelect.addEventListener('change', (e) => {
+        const val = e.target.value;
+        if (val === 'custom') {
+          if (el.destIp) el.destIp.focus();
+          return;
+        }
+        const [hostPort, proto] = val.split('|');
+        const [ip, port] = hostPort.split(':');
+        if (el.destIp && ip) {
+          el.destIp.value = ip;
+          el.destIp.classList.remove('is-invalid');
+        }
+        if (el.destPort && port) {
+          el.destPort.value = port;
+          el.destPort.classList.remove('is-invalid');
+        }
+        if (proto) {
+          const rad = document.querySelector(`input[name="protocol"][value="${proto}"]`);
+          if (rad) {
+            rad.checked = true;
+            applyProtocolSelection(proto);
+          }
+        }
+      });
+    }
+    [el.destIp, el.destPort].forEach(inp => {
+      if (inp) inp.addEventListener('input', syncDestPresetSelect);
+    });
+    document.querySelectorAll('input[name="protocol"]').forEach(rad => {
+      rad.addEventListener('change', syncDestPresetSelect);
+    });
+
     // Close modals on Escape key
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
+        if (el.destModal && el.destModal.style.display !== 'none') closeDestModal(true);
         if (el.successModal && el.successModal.style.display !== 'none') closeSuccessModal();
         if (el.errorModal && el.errorModal.style.display !== 'none') closeErrorModal();
       }
@@ -1526,6 +1690,8 @@
       timeout: el.timeoutInput ? (parseFloat(el.timeoutInput.value) || 4.0) : 4.0
     };
 
+    let alertMessage = '';
+
     try {
       setStatus('Sending');
       const response = await fetch(`${API_BASE}/send-packet`, {
@@ -1543,6 +1709,7 @@
         addHistoryEntry(data);
         showToast(`Packet sent successfully (${data.bytes_transmitted} B)`);
         openSuccessModal(data);
+        alertMessage = `Packet Sent Successfully!\n\nStatus: ${data.status || 'Sent Successfully'}\nBytes Transmitted: ${data.bytes_transmitted} Bytes\nTimestamp: ${data.timestamp}`;
       } else {
         const statusType = data.status || 'Connection Failed';
         const errMsg = extractErrorMessage(data, 'Failed to transmit packet to destination.');
@@ -1567,15 +1734,21 @@
           packet_data: data.packet_data || 'Transmission failed before assembly.',
           message: errMsg
         });
+        alertMessage = `Packet Send Failed!\n\nStatus: ${statusType}\nReason: ${errMsg}`;
       }
     } catch (err) {
       const errStatus = 'Transmission Error';
       setStatus(errStatus);
       showErrorAlert('Network / API Error', `Could not reach backend API at ${API_BASE}. Ensure server is running. (${err.message})`, '', true);
       showToast('Backend API Error: Server unreachable.');
+      alertMessage = `Packet Send Failed!\n\nStatus: ${errStatus}\nReason: Could not reach backend API (${err.message})`;
     } finally {
       state.isSending = false;
       setSendingUIState(false);
+    }
+
+    if (alertMessage) {
+      window.alert(alertMessage);
     }
   }
 
@@ -1688,8 +1861,7 @@
   // ==========================================================================
 
   function handleClearFields() {
-    el.destIp.value = '';
-    el.destPort.value = '';
+    // Preserve hidden destination configuration (IP, Port, Timeout, Protocol)
     el.imeiInput.value = '';
     if (el.vehicleNoInput) el.vehicleNoInput.value = '';
     if (el.dateInput) el.dateInput.value = '';
@@ -1698,7 +1870,7 @@
     el.lonInput.value = '';
     el.templateArea.value = '';
 
-    [el.destIp, el.destPort, el.imeiInput, el.vehicleNoInput, el.dateInput, el.timeInput, el.latInput, el.lonInput, el.templateArea].forEach(i => {
+    [el.imeiInput, el.vehicleNoInput, el.dateInput, el.timeInput, el.latInput, el.lonInput, el.templateArea].forEach(i => {
       if (i) i.classList.remove('is-invalid');
     });
 
@@ -1713,11 +1885,13 @@
   }
 
   function handleResetForm() {
-    el.destIp.value = '127.0.0.1';
-    el.destPort.value = '8080';
-    const tcpRadio = document.querySelector('input[name="protocol"][value="TCP"]');
-    if (tcpRadio) tcpRadio.checked = true;
-    applyProtocolSelection('TCP');
+    const destCfg = state.defaultDest || { ip: '127.0.0.1', port: '8080', protocol: 'TCP', timeout: '4.0' };
+    el.destIp.value = destCfg.ip;
+    el.destPort.value = destCfg.port;
+    if (el.timeoutInput) el.timeoutInput.value = destCfg.timeout;
+    const protoRadio = document.querySelector(`input[name="protocol"][value="${destCfg.protocol}"]`);
+    if (protoRadio) protoRadio.checked = true;
+    applyProtocolSelection(destCfg.protocol);
 
     el.imeiInput.value = '123456789012345';
     if (el.vehicleNoInput) el.vehicleNoInput.value = 'RJ40GA5790';

@@ -689,16 +689,17 @@ select {
   display: none;
 }
 
-.switch-slider {
+.switch-container .switch-slider {
   width: 36px;
   height: 20px;
   background: #cbd5e1;
   border-radius: 9999px;
   position: relative;
   transition: background var(--transition-normal);
+  flex-shrink: 0;
 }
 
-.switch-slider::after {
+.switch-container .switch-slider::after {
   content: '';
   position: absolute;
   top: 2px;
@@ -2615,8 +2616,9 @@ button:disabled {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 0.75rem;
   margin-top: 0.75rem;
-  padding: 0.5rem 0.75rem;
+  padding: 0.55rem 0.75rem;
   background: var(--bg-primary);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-sm);
@@ -2673,11 +2675,11 @@ button:disabled {
   color: var(--text-muted);
 }
 
-/* Modern Switch Toggle */
+/* Modern Switch Toggle (Live UTC Sync) */
 .switch-toggle {
   position: relative;
   display: inline-block;
-  width: 38px;
+  width: 40px;
   height: 22px;
   flex-shrink: 0;
   cursor: pointer;
@@ -2687,38 +2689,46 @@ button:disabled {
   opacity: 0;
   width: 0;
   height: 0;
+  position: absolute;
 }
 
-.switch-slider {
+.switch-toggle .switch-slider {
   position: absolute;
   inset: 0;
+  width: 100%;
+  height: 100%;
   background-color: #cbd5e1;
-  border-radius: 22px;
-  transition: 0.3s;
+  border-radius: 9999px;
+  transition: background-color 0.25s ease;
 }
 
-.switch-slider:before {
+.switch-toggle .switch-slider::after {
+  display: none;
+  content: none;
+}
+
+.switch-toggle .switch-slider::before {
   position: absolute;
   content: "";
   height: 16px;
   width: 16px;
   left: 3px;
-  bottom: 3px;
-  background-color: white;
+  top: 3px;
+  background-color: #ffffff;
   border-radius: 50%;
-  transition: 0.3s;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+  transition: transform 0.25s ease;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.22);
 }
 
 .switch-toggle input:checked + .switch-slider {
   background-color: #10b981;
 }
 
-.switch-toggle input:checked + .switch-slider:before {
-  transform: translateX(16px);
+.switch-toggle input:checked + .switch-slider::before {
+  transform: translateX(18px);
 }
 
-[data-theme="dark"] .switch-slider {
+[data-theme="dark"] .switch-toggle .switch-slider {
   background-color: #475569;
 }
 
@@ -2844,4 +2854,72 @@ button:disabled {
   color: var(--accent-blue);
   border-color: var(--accent-blue);
   background: rgba(37, 99, 235, 0.08);
+}
+
+/* Hidden Sections (Dynamic Packet Preview & Destination Status) */
+#activeDestBanner,
+#previewCard,
+#destMetricItem {
+  display: none !important;
+}
+
+/* Header "IP / Port" Picker Button & Modal */
+.dest-picker-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.4rem 0.7rem;
+  background: var(--bg-primary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  color: var(--text-main);
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.dest-picker-btn:hover {
+  background: var(--bg-card-hover);
+  border-color: var(--accent-blue);
+  color: var(--accent-blue);
+}
+
+.dest-picker-btn svg {
+  width: 15px;
+  height: 15px;
+  color: var(--accent-blue);
+}
+
+.modal-dest-card {
+  text-align: left !important;
+  max-width: 520px !important;
+}
+
+.dest-modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-right: 2rem;
+  margin-bottom: 1rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.dest-modal-title-group {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.dest-modal-body {
+  text-align: left;
+}
+
+@media (max-width: 480px) {
+  .dest-picker-btn {
+    padding: 0.35rem 0.5rem;
+    font-size: 0.7rem;
+  }
 }

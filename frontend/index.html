@@ -16,7 +16,7 @@
   <link rel="manifest" href="manifest.json">
   <link rel="icon"
     href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%233b82f6'><circle cx='12' cy='12' r='10'/></svg>">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=20261207">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link
@@ -45,6 +45,18 @@
       </div>
 
       <div class="server-badge-container">
+        <!-- Choose Destination IP / Port Button -->
+        <button type="button" class="dest-picker-btn" id="btnOpenDestModal" title="Choose Destination IP, Port &amp; Protocol"
+          aria-label="Choose IP and Port">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="2" y="2" width="20" height="8" rx="2" ry="2"></rect>
+            <rect x="2" y="14" width="20" height="8" rx="2" ry="2"></rect>
+            <line x1="6" y1="6" x2="6.01" y2="6"></line>
+            <line x1="6" y1="18" x2="6.01" y2="18"></line>
+          </svg>
+          <span>IP / Port</span>
+        </button>
+
         <!-- Theme Toggle -->
         <button type="button" class="theme-toggle-btn" id="themeToggleBtn" title="Switch Theme (Light / Dark)"
           aria-label="Toggle Theme">
@@ -88,114 +100,18 @@
       <!-- Section: Destination & Telemetry (Info Option on Mobile, Top of Left Column on Desktop) -->
       <div class="tab-pane-mobile mobile-tab-pane tab-pane-info" id="paneInfo">
 
-        <!-- 1. Destination Configuration Card -->
-        <div class="card" id="destCard">
-          <div class="card-header">
-            <div class="card-title-group">
-              <svg class="card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <rect x="2" y="2" width="20" height="8" rx="2" ry="2"></rect>
-                <rect x="2" y="14" width="20" height="8" rx="2" ry="2"></rect>
-                <line x1="6" y1="6" x2="6.01" y2="6"></line>
-                <line x1="6" y1="18" x2="6.01" y2="18"></line>
-              </svg>
-              <h2>1. Destination Configuration</h2>
-            </div>
-            <button type="button" class="btn-subtle" id="btnTestConn"
-              title="Test destination reachability without sending payload">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M22 12h-4l-3 9L9 3l-3 9H2"></path>
-              </svg>
-              <span>Test Connection</span>
-            </button>
-          </div>
-
-          <div class="card-body">
-            <div class="grid-2col">
-              <!-- Host / IP Address / DNS -->
-              <div class="form-group">
-                <label for="destIp">Destination Host / IP Address (or DNS) <span class="required">*</span></label>
-                <div class="input-with-icon">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <circle cx="12" cy="12" r="10"></circle>
-                    <line x1="2" y1="12" x2="22" y2="12"></line>
-                    <path
-                      d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z">
-                    </path>
-                  </svg>
-                  <input type="text" id="destIp" placeholder="e.g. 127.0.0.1, localhost, or broker.hivemq.com" value="127.0.0.1"
-                    spellcheck="false" autocomplete="off" required>
-                </div>
-                <span class="field-hint" id="destIpHint">Supports IPv4, IPv6, and DNS hostnames (e.g. localhost, broker.hivemq.com)</span>
-              </div>
-
-              <!-- Port Number & Socket Timeout Grid -->
-              <div class="grid-2col" style="margin-bottom: 0;">
-                <div class="form-group">
-                  <label for="destPort">Port Number <span class="required">*</span></label>
-                  <div class="input-with-icon">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                      <path d="M5 12h14M12 5l7 7-7 7"></path>
-                    </svg>
-                    <input type="number" id="destPort" placeholder="1 - 65535" min="1" max="65535" value="8080"
-                      required>
-                  </div>
-                  <span class="field-hint">Range: 1 – 65535</span>
-                </div>
-
-                <div class="form-group">
-                  <label for="timeoutInput">Timeout (s)</label>
-                  <div class="input-with-icon">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                      <circle cx="12" cy="12" r="10"></circle>
-                      <polyline points="12 6 12 12 16 14"></polyline>
-                    </svg>
-                    <input type="number" id="timeoutInput" placeholder="4.0" min="0.5" max="30.0" step="0.5"
-                      value="4.0">
-                  </div>
-                  <span class="field-hint">Default 4.0s (Fast Detection)</span>
-                </div>
-              </div>
-            </div>
-
-            <!-- Protocol Selection -->
-            <div class="form-group mt-3">
-              <label>Communication Protocol <span class="required">*</span></label>
-              <div class="protocol-toggle-group" role="radiogroup" aria-label="Select Protocol">
-                <label class="protocol-card active" id="labelTcp">
-                  <input type="radio" name="protocol" value="TCP" checked>
-                  <div class="protocol-card-content">
-                    <span class="protocol-badge tcp">TCP</span>
-                    <div class="protocol-desc">
-                      <strong>Transmission Control Protocol</strong>
-                      <small>Connection-oriented, 3-way handshake, transport reliability</small>
-                    </div>
-                  </div>
-                </label>
-
-                <label class="protocol-card" id="labelUdp">
-                  <input type="radio" name="protocol" value="UDP">
-                  <div class="protocol-card-content">
-                    <span class="protocol-badge udp">UDP</span>
-                    <div class="protocol-desc">
-                      <strong>User Datagram Protocol</strong>
-                      <small>Connectionless, low-overhead datagram handoff</small>
-                    </div>
-                  </div>
-                </label>
-              </div>
-            </div>
-          </div>
-        </div>
-
         <!-- 2. Device Telemetry & Vehicle Parameters Card -->
         <div class="card" id="telemetryCard">
           <div class="card-header">
             <div class="card-title-group">
-              <svg class="card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect>
-                <line x1="12" y1="18" x2="12.01" y2="18"></line>
+              <svg class="card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <rect x="1" y="3" width="15" height="13" rx="1"></rect>
+                <polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon>
+                <circle cx="5.5" cy="18.5" r="2.5"></circle>
+                <circle cx="18.5" cy="18.5" r="2.5"></circle>
               </svg>
-              <h2>2. Vehicle &amp; Device Telemetry</h2>
+              <h2>Vehicle &amp; Device Telemetry</h2>
             </div>
             <div class="header-action-group">
               <button type="button" class="btn-subtle" id="btnRandomImei" title="Generate random 15-digit IMEI">
@@ -436,8 +352,8 @@
       <!-- Section: Send Packet (Active Tab on Mobile, Lower Half of Left Column on Desktop) -->
       <div class="tab-pane-mobile mobile-tab-pane tab-pane-send active" id="paneSend">
 
-        <!-- Active Destination Quick Status Pill (Visible on Mobile) -->
-        <div class="active-dest-banner" id="activeDestBanner">
+        <!-- Active Destination Quick Status Pill (Hidden from UI) -->
+        <div class="active-dest-banner" id="activeDestBanner" style="display: none;" aria-hidden="true">
           <div class="dest-banner-info">
             <span class="dest-banner-dot"></span>
             <span class="dest-banner-label">Target:</span>
@@ -461,7 +377,7 @@
                 <polyline points="4 17 10 11 4 5"></polyline>
                 <line x1="12" y1="19" x2="20" y2="19"></line>
               </svg>
-              <h2>3. Packet Template &amp; Placeholders</h2>
+              <h2>Packet Template &amp; Placeholders</h2>
             </div>
             <!-- Template Preset Selector -->
             <div class="template-selector-wrap">
@@ -624,6 +540,17 @@
               <span>Stop Transmission</span>
             </button>
 
+            <!-- Choose IP / Port Button -->
+            <button type="button" class="btn-secondary" id="btnChooseDestInline" title="Choose Destination IP, Port &amp; Protocol">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="2" y="2" width="20" height="8" rx="2" ry="2"></rect>
+                <rect x="2" y="14" width="20" height="8" rx="2" ry="2"></rect>
+                <line x1="6" y1="6" x2="6.01" y2="6"></line>
+                <line x1="6" y1="18" x2="6.01" y2="18"></line>
+              </svg>
+              <span>Choose IP / Port</span>
+            </button>
+
             <!-- Clear Fields Button -->
             <button type="button" class="btn-secondary" id="btnClearFields" title="Clear all input fields">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -653,8 +580,8 @@
       <!-- Section: Monitor (Tab on Mobile, Upper Half of Right Column on Desktop) -->
       <div class="tab-pane-mobile mobile-tab-pane tab-pane-monitor" id="paneMonitor">
 
-        <!-- Live Packet Preview Card -->
-        <div class="card preview-card" id="previewCard">
+        <!-- Live Packet Preview Card (Hidden from UI) -->
+        <div class="card preview-card" id="previewCard" style="display: none;" aria-hidden="true">
           <div class="card-header">
             <div class="card-title-group">
               <svg class="card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -723,7 +650,7 @@
                 <span class="metric-value font-mono" id="dispBytes">0 Bytes</span>
               </div>
 
-              <div class="metric-item">
+              <div class="metric-item" id="destMetricItem" style="display: none;" aria-hidden="true">
                 <span class="metric-label">Destination &amp; Protocol</span>
                 <span class="metric-value font-mono" id="dispDest">127.0.0.1:8080 (TCP)</span>
               </div>
@@ -1109,10 +1036,140 @@
     </div>
   </div>
 
+  <!-- Choose Destination (IP, Port & Protocol) Modal -->
+  <div class="modal-backdrop" id="destModal" style="display: none;" role="dialog" aria-modal="true"
+    aria-labelledby="destModalTitle">
+    <div class="modal-card modal-dest-card">
+      <button type="button" class="modal-close-btn" id="destModalCloseBtn" aria-label="Close destination selector">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+
+      <div class="dest-modal-header">
+        <div class="dest-modal-title-group">
+          <svg class="card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="2" y="2" width="20" height="8" rx="2" ry="2"></rect>
+            <rect x="2" y="14" width="20" height="8" rx="2" ry="2"></rect>
+            <line x1="6" y1="6" x2="6.01" y2="6"></line>
+            <line x1="6" y1="18" x2="6.01" y2="18"></line>
+          </svg>
+          <div>
+            <h3 class="modal-title" id="destModalTitle" style="margin-bottom: 0.1rem; text-align: left;">Choose IP &amp; Port</h3>
+            <p class="modal-subtitle" style="margin-bottom: 0; text-align: left;">Select or enter target destination (kept hidden on main screen)</p>
+          </div>
+        </div>
+        <button type="button" class="btn-subtle" id="btnTestConn"
+          title="Test destination reachability without sending payload">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M22 12h-4l-3 9L9 3l-3 9H2"></path>
+          </svg>
+          <span>Test Connection</span>
+        </button>
+      </div>
+
+      <div class="dest-modal-body">
+        <!-- Quick Destination Preset Selector -->
+        <div class="form-group">
+          <label for="destPresetSelect">Quick Destination Preset</label>
+          <select id="destPresetSelect" aria-label="Choose Destination Preset">
+            <option value="127.0.0.1:8080|TCP">Local Test Receiver (127.0.0.1 : 8080, TCP)</option>
+            <option value="127.0.0.1:8080|UDP">Local Test Receiver (127.0.0.1 : 8080, UDP)</option>
+            <option value="localhost:8080|TCP">Localhost (localhost : 8080, TCP)</option>
+            <option value="custom">Custom IP / Host &amp; Port</option>
+          </select>
+        </div>
+
+        <!-- Host / IP Address / DNS -->
+        <div class="form-group mt-3">
+          <label for="destIp">Destination Host / IP Address (or DNS) <span class="required">*</span></label>
+          <div class="input-with-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="2" y1="12" x2="22" y2="12"></line>
+              <path
+                d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z">
+              </path>
+            </svg>
+            <input type="text" id="destIp" placeholder="e.g. 127.0.0.1, localhost, or broker.hivemq.com" value="127.0.0.1"
+              spellcheck="false" autocomplete="off" required>
+          </div>
+          <span class="field-hint" id="destIpHint">Supports IPv4, IPv6, and DNS hostnames</span>
+        </div>
+
+        <!-- Port Number & Socket Timeout Grid -->
+        <div class="grid-2col mt-3" style="margin-bottom: 0;">
+          <div class="form-group">
+            <label for="destPort">Port Number <span class="required">*</span></label>
+            <div class="input-with-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M5 12h14M12 5l7 7-7 7"></path>
+              </svg>
+              <input type="number" id="destPort" placeholder="1 - 65535" min="1" max="65535" value="8080"
+                required>
+            </div>
+            <span class="field-hint">Range: 1 – 65535</span>
+          </div>
+
+          <div class="form-group">
+            <label for="timeoutInput">Timeout (s)</label>
+            <div class="input-with-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10"></circle>
+                <polyline points="12 6 12 12 16 14"></polyline>
+              </svg>
+              <input type="number" id="timeoutInput" placeholder="4.0" min="0.5" max="30.0" step="0.5"
+                value="4.0">
+            </div>
+            <span class="field-hint">Default 4.0s</span>
+          </div>
+        </div>
+
+        <!-- Protocol Selection -->
+        <div class="form-group mt-3">
+          <label>Communication Protocol <span class="required">*</span></label>
+          <div class="protocol-toggle-group" role="radiogroup" aria-label="Select Protocol">
+            <label class="protocol-card active" id="labelTcp">
+              <input type="radio" name="protocol" value="TCP" checked>
+              <div class="protocol-card-content">
+                <span class="protocol-badge tcp">TCP</span>
+                <div class="protocol-desc">
+                  <strong>TCP</strong>
+                  <small>Connection-oriented</small>
+                </div>
+              </div>
+            </label>
+
+            <label class="protocol-card" id="labelUdp">
+              <input type="radio" name="protocol" value="UDP">
+              <div class="protocol-card-content">
+                <span class="protocol-badge udp">UDP</span>
+                <div class="protocol-desc">
+                  <strong>UDP</strong>
+                  <small>Connectionless</small>
+                </div>
+              </div>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-actions mt-3">
+        <button type="button" class="btn-primary" id="destModalSaveBtn">
+          <span>Apply &amp; Hide</span>
+        </button>
+        <button type="button" class="btn-secondary" id="destModalCancelBtn">
+          <span>Cancel</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast Notification Container -->
   <div class="toast" id="toast">Copied to clipboard</div>
 
-  <script src="script.js"></script>
+  <script src="script.js?v=20261207"></script>
 </body>
 
 </html>
