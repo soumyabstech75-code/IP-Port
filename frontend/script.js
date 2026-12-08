@@ -58,7 +58,6 @@
 
     // Destination
     btnOpenDestModal: document.getElementById('btnOpenDestModal'),
-    btnChooseDestInline: document.getElementById('btnChooseDestInline'),
     destModal: document.getElementById('destModal'),
     destModalCloseBtn: document.getElementById('destModalCloseBtn'),
     destModalSaveBtn: document.getElementById('destModalSaveBtn'),
@@ -110,7 +109,12 @@
     btnRandomImei: document.getElementById('btnRandomImei'),
     presetPills: document.querySelectorAll('.preset-pill'),
 
-    // Template
+    // Template & Packet Modal
+    btnOpenPacketModal: document.getElementById('btnOpenPacketModal'),
+    packetModal: document.getElementById('packetModal'),
+    packetModalCloseBtn: document.getElementById('packetModalCloseBtn'),
+    packetModalSaveBtn: document.getElementById('packetModalSaveBtn'),
+    packetModalCancelBtn: document.getElementById('packetModalCancelBtn'),
     templateArea: document.getElementById('templateArea'),
     templatePresetSelect: document.getElementById('templatePresetSelect'),
     chipBtns: document.querySelectorAll('.chip-btn'),
@@ -126,7 +130,6 @@
     sendBtnLabel: document.getElementById('sendBtnLabel'),
     sendIcon: document.getElementById('sendIcon'),
     sendSpinner: document.getElementById('sendSpinner'),
-    btnClearFields: document.getElementById('btnClearFields'),
     btnResetForm: document.getElementById('btnResetForm'),
     chkRepeatMode: document.getElementById('chkRepeatMode'),
     repeatControls: document.getElementById('repeatControls'),
@@ -152,7 +155,12 @@
     errorMsg: document.getElementById('errorMsg'),
     errorDetails: document.getElementById('errorDetails'),
 
-    // History
+    // History & History Modal
+    btnOpenHistoryModal: document.getElementById('btnOpenHistoryModal'),
+    headerHistoryBadge: document.getElementById('headerHistoryBadge'),
+    historyModal: document.getElementById('historyModal'),
+    historyModalCloseBtn: document.getElementById('historyModalCloseBtn'),
+    historyModalDoneBtn: document.getElementById('historyModalDoneBtn'),
     historyTable: document.getElementById('historyTable'),
     historyBody: document.getElementById('historyBody'),
     historyCount: document.getElementById('historyCount'),
@@ -252,6 +260,7 @@
   function init() {
     initTheme();
     applyDestinationFromConfig();
+    applyPacketFromStorage();
     initDateTimePickers();
     bindEvents();
     bindVehicleFileEvents();
@@ -281,6 +290,26 @@
 
     // Live UTC clock ticker advances every second
     setInterval(tickUtcClock, 1000);
+  }
+
+  function applyPacketFromStorage() {
+    try {
+      const raw = localStorage.getItem('iot_packet_template');
+      if (!raw) return;
+      const saved = JSON.parse(raw);
+      if (!saved || typeof saved !== 'object') return;
+      if (saved.preset && el.templatePresetSelect) {
+        el.templatePresetSelect.value = saved.preset;
+      }
+      if (typeof saved.autoPaste === 'boolean' && el.chkAutoPasteValues) {
+        el.chkAutoPasteValues.checked = saved.autoPaste;
+      }
+      if (typeof saved.template === 'string' && saved.template.trim() && el.templateArea) {
+        el.templateArea.value = saved.template;
+      }
+    } catch {
+      // Ignore storage errors in private mode
+    }
   }
 
   function applyDestinationFromConfig() {
@@ -386,6 +415,68 @@
     updateDestinationDisplay();
     closeDestModal(false);
     showToast('Destination IP & Port updated.');
+  }
+
+  let packetSnapshot = null;
+
+  function openPacketModal() {
+    if (!el.packetModal) return;
+    packetSnapshot = {
+      template: el.templateArea ? el.templateArea.value : '',
+      preset: el.templatePresetSelect ? el.templatePresetSelect.value : 'ais140',
+      autoPaste: el.chkAutoPasteValues ? el.chkAutoPasteValues.checked : true
+    };
+    el.packetModal.style.display = 'flex';
+  }
+
+  function closePacketModal(restoreSnapshot = false) {
+    if (restoreSnapshot && packetSnapshot) {
+      if (el.templateArea) {
+        el.templateArea.value = packetSnapshot.template;
+        el.templateArea.classList.remove('is-invalid');
+      }
+      if (el.templatePresetSelect) {
+        el.templatePresetSelect.value = packetSnapshot.preset;
+      }
+      if (el.chkAutoPasteValues) {
+        el.chkAutoPasteValues.checked = packetSnapshot.autoPaste;
+      }
+      updateLivePreview();
+    }
+    packetSnapshot = null;
+    if (el.packetModal) el.packetModal.style.display = 'none';
+  }
+
+  function savePacketModal() {
+    const template = el.templateArea ? el.templateArea.value.trim() : '';
+    if (!template) {
+      if (el.templateArea) el.templateArea.classList.add('is-invalid');
+      showToast('Packet template cannot be empty.');
+      return;
+    }
+    if (el.templateArea) el.templateArea.classList.remove('is-invalid');
+    try {
+      localStorage.setItem('iot_packet_template', JSON.stringify({
+        template: el.templateArea ? el.templateArea.value : template,
+        preset: el.templatePresetSelect ? el.templatePresetSelect.value : 'ais140',
+        autoPaste: el.chkAutoPasteValues ? el.chkAutoPasteValues.checked : true
+      }));
+    } catch {
+      // Ignore storage errors in private mode
+    }
+    updateLivePreview();
+    closePacketModal(false);
+    showToast('Packet template saved.');
+  }
+
+  function openHistoryModal() {
+    if (!el.historyModal) return;
+    renderHistoryTable();
+    el.historyModal.style.display = 'flex';
+  }
+
+  function closeHistoryModal() {
+    if (el.historyModal) el.historyModal.style.display = 'none';
   }
 
   function initTheme() {
@@ -577,16 +668,33 @@
       el.btnRandomImei.addEventListener('click', generateRandomImei);
     }
 
-    // Preset Location Pills
-    el.presetPills.forEach(pill => {
+    // Preset Location Pills (only pills carrying lat/lon attributes)
+    document.querySelectorAll('.preset-pill[data-lat][data-lon]').forEach(pill => {
       pill.addEventListener('click', () => {
-        el.presetPills.forEach(p => p.classList.remove('active'));
+        document.querySelectorAll('.preset-pill[data-lat][data-lon]').forEach(p => p.classList.remove('active'));
         pill.classList.add('active');
         el.latInput.value = pill.dataset.lat;
         el.lonInput.value = pill.dataset.lon;
         el.latInput.classList.remove('is-invalid');
         el.lonInput.classList.remove('is-invalid');
         updateLivePreview();
+      });
+    });
+
+    // Quick preset-select pills (e.g. AIS-140 PVT)
+    document.querySelectorAll('.preset-pill[data-preset-select]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.presetSelect;
+        if (TEMPLATE_PRESETS[key]) {
+          if (el.templatePresetSelect) el.templatePresetSelect.value = key;
+          const rawPreset = TEMPLATE_PRESETS[key];
+          el.templateArea.value = (el.chkAutoPasteValues && el.chkAutoPasteValues.checked)
+            ? applyFormValuesToText(rawPreset, true)
+            : rawPreset;
+          el.templateArea.classList.remove('is-invalid');
+          updateLivePreview();
+          showToast(`Template set to: ${btn.textContent.trim()}`);
+        }
       });
     });
 
@@ -669,7 +777,6 @@
     if (el.btnSendPacket) el.btnSendPacket.addEventListener('click', handleSendClick);
     if (el.btnStopRepeat) el.btnStopRepeat.addEventListener('click', stopRepeatTransmission);
     if (el.btnTestConn) el.btnTestConn.addEventListener('click', handleTestConnection);
-    if (el.btnClearFields) el.btnClearFields.addEventListener('click', handleClearFields);
     if (el.btnResetForm) el.btnResetForm.addEventListener('click', handleResetForm);
     if (el.btnCopyPreview) el.btnCopyPreview.addEventListener('click', handleCopyPreview);
     if (el.btnClearHistory) el.btnClearHistory.addEventListener('click', handleClearHistory);
@@ -741,7 +848,6 @@
 
     // Destination Picker Modal
     if (el.btnOpenDestModal) el.btnOpenDestModal.addEventListener('click', openDestModal);
-    if (el.btnChooseDestInline) el.btnChooseDestInline.addEventListener('click', openDestModal);
     if (el.destModalCloseBtn) el.destModalCloseBtn.addEventListener('click', () => closeDestModal(true));
     if (el.destModalCancelBtn) el.destModalCancelBtn.addEventListener('click', () => closeDestModal(true));
     if (el.destModalSaveBtn) el.destModalSaveBtn.addEventListener('click', saveDestModal);
@@ -783,10 +889,33 @@
       rad.addEventListener('change', syncDestPresetSelect);
     });
 
+    // Packet Editor Modal
+    if (el.btnOpenPacketModal) el.btnOpenPacketModal.addEventListener('click', openPacketModal);
+    if (el.packetModalCloseBtn) el.packetModalCloseBtn.addEventListener('click', () => closePacketModal(true));
+    if (el.packetModalCancelBtn) el.packetModalCancelBtn.addEventListener('click', () => closePacketModal(true));
+    if (el.packetModalSaveBtn) el.packetModalSaveBtn.addEventListener('click', savePacketModal);
+    if (el.packetModal) {
+      el.packetModal.addEventListener('click', (e) => {
+        if (e.target === el.packetModal) closePacketModal(true);
+      });
+    }
+
+    // History Modal
+    if (el.btnOpenHistoryModal) el.btnOpenHistoryModal.addEventListener('click', openHistoryModal);
+    if (el.historyModalCloseBtn) el.historyModalCloseBtn.addEventListener('click', closeHistoryModal);
+    if (el.historyModalDoneBtn) el.historyModalDoneBtn.addEventListener('click', closeHistoryModal);
+    if (el.historyModal) {
+      el.historyModal.addEventListener('click', (e) => {
+        if (e.target === el.historyModal) closeHistoryModal();
+      });
+    }
+
     // Close modals on Escape key
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
         if (el.destModal && el.destModal.style.display !== 'none') closeDestModal(true);
+        if (el.packetModal && el.packetModal.style.display !== 'none') closePacketModal(true);
+        if (el.historyModal && el.historyModal.style.display !== 'none') closeHistoryModal();
         if (el.successModal && el.successModal.style.display !== 'none') closeSuccessModal();
         if (el.errorModal && el.errorModal.style.display !== 'none') closeErrorModal();
       }
@@ -1482,8 +1611,8 @@
 
     // Check if recovery actions should be shown
     const isConnIssue = (title && (title.toLowerCase().includes('timeout') || title.toLowerCase().includes('failed') || title.toLowerCase().includes('error'))) ||
-                        (message && (message.toLowerCase().includes('timed out') || message.toLowerCase().includes('refused') || message.toLowerCase().includes('failed') || message.toLowerCase().includes('error'))) ||
-                        (details && (details.toLowerCase().includes('timed out') || details.toLowerCase().includes('listening') || details.toLowerCase().includes('firewall')));
+      (message && (message.toLowerCase().includes('timed out') || message.toLowerCase().includes('refused') || message.toLowerCase().includes('failed') || message.toLowerCase().includes('error'))) ||
+      (details && (details.toLowerCase().includes('timed out') || details.toLowerCase().includes('listening') || details.toLowerCase().includes('firewall')));
 
     const destHost = (el.destIp ? el.destIp.value : '').trim();
     const destPort = parseInt(el.destPort ? el.destPort.value : '0', 10);
@@ -1630,17 +1759,14 @@
           }
         }
 
-        // Sync built-in test receiver status
-        if (data.mock_receiver_active && el.receiverLiveBanner) {
-          el.receiverLiveBanner.style.display = 'block';
-          if (el.receiverLastPktText) {
-            if (data.mock_last_packet) {
-              const pkt = data.mock_last_packet;
-              const timeOnly = pkt.received_at ? (pkt.received_at.split(' ')[1] || pkt.received_at) : '';
-              el.receiverLastPktText.textContent = `Last: "${pkt.payload}" (${pkt.bytes}B via ${pkt.protocol} at ${timeOnly})`;
-            } else {
-              el.receiverLastPktText.textContent = `Listening on port ${data.mock_receiver_port || 8080} (TCP + UDP) - Ready for test packets`;
-            }
+        // Keep built-in test receiver banner hidden; update metadata only if needed
+        if (data.mock_receiver_active && el.receiverLastPktText) {
+          if (data.mock_last_packet) {
+            const pkt = data.mock_last_packet;
+            const timeOnly = pkt.received_at ? (pkt.received_at.split(' ')[1] || pkt.received_at) : '';
+            el.receiverLastPktText.textContent = `Last: "${pkt.payload}" (${pkt.bytes}B via ${pkt.protocol} at ${timeOnly})`;
+          } else {
+            el.receiverLastPktText.textContent = `Listening on port ${data.mock_receiver_port || 8080} (TCP + UDP) - Ready for test packets`;
           }
         }
       } else {
@@ -1755,7 +1881,6 @@
   function setSendingUIState(sending) {
     if (el.btnSendPacket) el.btnSendPacket.disabled = sending;
     if (el.btnTestConn) el.btnTestConn.disabled = sending;
-    if (el.btnClearFields) el.btnClearFields.disabled = sending;
     if (el.btnResetForm) el.btnResetForm.disabled = sending;
     if (el.sendSpinner) el.sendSpinner.style.display = sending ? 'inline-block' : 'none';
     if (el.sendIcon) el.sendIcon.style.display = sending ? 'none' : 'inline-block';
@@ -1857,32 +1982,8 @@
   }
 
   // ==========================================================================
-  // Form Actions: Clear, Reset, Copy
+  // Form Actions: Reset, Copy
   // ==========================================================================
-
-  function handleClearFields() {
-    // Preserve hidden destination configuration (IP, Port, Timeout, Protocol)
-    el.imeiInput.value = '';
-    if (el.vehicleNoInput) el.vehicleNoInput.value = '';
-    if (el.dateInput) el.dateInput.value = '';
-    if (el.timeInput) el.timeInput.value = '';
-    el.latInput.value = '';
-    el.lonInput.value = '';
-    el.templateArea.value = '';
-
-    [el.imeiInput, el.vehicleNoInput, el.dateInput, el.timeInput, el.latInput, el.lonInput, el.templateArea].forEach(i => {
-      if (i) i.classList.remove('is-invalid');
-    });
-
-    updateImeiCounter();
-    updateDateFormattedHint();
-    updateTimeFormattedHint();
-    updateLivePreview();
-    updateDestinationDisplay();
-    setStatus('Ready');
-    hideErrorAlert();
-    showToast('Form fields cleared.');
-  }
 
   function handleResetForm() {
     const destCfg = state.defaultDest || { ip: '127.0.0.1', port: '8080', protocol: 'TCP', timeout: '4.0' };
@@ -1901,7 +2002,12 @@
 
     if (el.templatePresetSelect) el.templatePresetSelect.value = 'ais140';
     el.templateArea.value = TEMPLATE_PRESETS.ais140;
-    el.presetPills.forEach((p, idx) => p.classList.toggle('active', idx === 0));
+    try {
+      localStorage.removeItem('iot_packet_template');
+    } catch {
+      // Ignore storage errors
+    }
+    document.querySelectorAll('.preset-pill[data-lat][data-lon]').forEach((p, idx) => p.classList.toggle('active', idx === 0));
 
     [el.destIp, el.destPort, el.imeiInput, el.vehicleNoInput, el.dateInput, el.timeInput, el.latInput, el.lonInput, el.templateArea].forEach(i => {
       if (i) i.classList.remove('is-invalid');
@@ -1957,6 +2063,7 @@
     if (!el.historyTable || !el.historyBody) return;
     if (el.historyCount) el.historyCount.textContent = `${state.history.length} records`;
     if (el.mobileHistoryBadge) el.mobileHistoryBadge.textContent = state.history.length;
+    if (el.headerHistoryBadge) el.headerHistoryBadge.textContent = state.history.length;
 
     if (state.history.length === 0) {
       el.historyBody.innerHTML = `
@@ -2033,7 +2140,8 @@
           }
           updateLivePreview();
           updateDestinationDisplay();
-          showToast(`Loaded destination ${record.destination_ip}:${record.destination_port} (${record.protocol})`);
+          closeHistoryModal();
+          showToast(`Loaded configuration from history (${record.protocol || 'TCP'}).`);
         }
       });
     });
@@ -2112,8 +2220,8 @@
       const latVal = (data.total_time_ms !== undefined && data.total_time_ms !== null)
         ? data.total_time_ms.toFixed(1)
         : ((data.connection_time_ms !== undefined && data.connection_time_ms !== null)
-            ? data.connection_time_ms.toFixed(1)
-            : '1.2');
+          ? data.connection_time_ms.toFixed(1)
+          : '1.2');
       el.modalLatency.textContent = `${latVal} ms`;
     }
     if (el.modalTimestamp) {

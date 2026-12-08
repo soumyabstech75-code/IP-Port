@@ -2856,10 +2856,14 @@ button:disabled {
   background: rgba(37, 99, 235, 0.08);
 }
 
-/* Hidden Sections (Dynamic Packet Preview & Destination Status) */
+/* Hidden Sections (Dynamic Packet Preview, Ready-to-Transmit Preview, Destination Status, Built-in Receiver & Inline History) */
 #activeDestBanner,
 #previewCard,
-#destMetricItem {
+#destMetricItem,
+#section3LivePreviewBox,
+#receiverLiveBanner,
+#paneHistory,
+#tabBtnHistory {
   display: none !important;
 }
 
@@ -2894,6 +2898,33 @@ button:disabled {
 .modal-dest-card {
   text-align: left !important;
   max-width: 520px !important;
+}
+
+.modal-packet-card {
+  text-align: left !important;
+  max-width: 640px !important;
+}
+
+.modal-history-card {
+  text-align: left !important;
+  max-width: 920px !important;
+  width: 95% !important;
+}
+
+.header-history-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9999px;
+  background: var(--accent-blue);
+  color: #ffffff;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 1;
 }
 
 .dest-modal-header {
